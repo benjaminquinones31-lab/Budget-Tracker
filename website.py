@@ -107,259 +107,274 @@ with create_tab:
             "The saved budget stays unchanged."
         )
 
-    category = st.selectbox(
-        "Expense category",
-        [
-            "Rent / Mortgage",
-            "Car Insurance",
-            "Health Insurance",
-            "Gas",
-            "Electric",
-            "Water",
-            "Trash",
-            "Subscriptions",
-            "Eating Out",
-            "Groceries",
-            "Phone Bill",
-            "Internet",
-            "Transportation",
-            "Entertainment",
-            "Miscellaneous",
-            "Add Your Own Category"
-        ]
-    )
+    expense_entry_column, expense_list_column = st.columns(2)
 
-    if category == "Add Your Own Category":
-        category = st.text_input("Enter your expense category").strip()
+    with expense_entry_column:
+        category = st.selectbox(
+            "Expense category",
+            [
+                "Rent / Mortgage",
+                "Car Insurance",
+                "Health Insurance",
+                "Gas",
+                "Electric",
+                "Water",
+                "Trash",
+                "Subscriptions",
+                "Eating Out",
+                "Groceries",
+                "Phone Bill",
+                "Internet",
+                "Transportation",
+                "Entertainment",
+                "Miscellaneous",
+                "Add Your Own Category"
+            ]
+        )
 
-    amount = st.number_input(
-        "Expense amount",
-        min_value=0.0,
-        step=10.0,
-        format="%.2f"
-    )
+        if category == "Add Your Own Category":
+            category = st.text_input("Enter your expense category").strip()
 
-    if st.button("Add expense"):
-        if not category:
-            st.warning("Enter a name for your expense category.")
-        elif amount <= 0:
-            st.warning("Enter an amount greater than zero.")
-        else:
-            st.session_state.expenses.append((category, amount))
+        amount = st.number_input(
+            "Expense amount",
+            min_value=0.0,
+            step=10.0,
+            format="%.2f"
+        )
+
+        if st.button("Add expense"):
+            if not category:
+                st.warning("Enter a name for your expense category.")
+            elif amount <= 0:
+                st.warning("Enter an amount greater than zero.")
+            else:
+                st.session_state.expenses.append((category, amount))
 
 
     st.subheader("Debts")
+    debt_entry_column, debt_list_column = st.columns(2)
 
-    debt_name = st.selectbox(
-        "Debt category",
-        [
-            "Mortgage",
-            "Auto Loan",
-            "Credit Card Debt",
-            "Student Loan",
-            "Personal Loan",
-            "Medical Debt",
-            "Miscellaneous",
-            "Add Your Own Category"
-        ]
-    )
 
-    if debt_name == "Add Your Own Category":
-        debt_name = st.text_input("Enter your debt category").strip()
+    with debt_entry_column:
+        debt_name = st.selectbox(
+            "Debt category",
+            [
+                "Auto Loan",
+                "Credit Card Debt",
+                "Student Loan",
+                "Personal Loan",
+                "Medical Debt",
+                "Miscellaneous",
+                "Add Your Own Category"
+            ]
+        )
 
-    debt_balance = st.number_input(
-        "Remaining balance",
-        min_value=0.0,
-        step=100.0,
-        format="%.2f"
-    )
+        if debt_name == "Add Your Own Category":
+            debt_name = st.text_input("Enter your debt category").strip()
 
-    apr = st.number_input(
-        "Annual interest rate (APR %)",
-        min_value=0.0,
-        step=1.0,
-        format="%.2f"
-    )
+        debt_balance = st.number_input(
+            "Remaining balance",
+            min_value=0.0,
+            step=100.0,
+            format="%.2f"
+        )
 
-    minimum_payment = st.number_input(
-        "Minimum monthly payment",
-        min_value=0.0,
-        step=10.0,
-        format="%.2f"
-    )
+        apr = st.number_input(
+            "Annual interest rate (APR %)",
+            min_value=0.0,
+            step=1.0,
+            format="%.2f"
+        )
 
-    paid_this_month = st.number_input(
-        "Amount paid this month",
-        min_value=0.0,
-        step=10.0,
-        format="%.2f"
-    )
-    if "debts" not in st.session_state:
-        st.session_state.debts = []
+        minimum_payment = st.number_input(
+            "Minimum monthly payment",
+            min_value=0.0,
+            step=10.0,
+            format="%.2f"
+        )
 
-    if st.button("Add debt"):
-        if not debt_name:
-            st.warning("Enter a name for your debt category.")
-        elif debt_balance <= 0 or minimum_payment <= 0:
-            st.warning("Enter a balance and minimum payment greater than zero.")
-        else:
-            debt = {
-                "name": debt_name,
-                "balance": debt_balance,
-                "apr": apr,
-                "minimum_payment": minimum_payment,
-                "paid_this_month": paid_this_month
-            }
+        paid_this_month = st.number_input(
+            "Amount paid this month",
+            min_value=0.0,
+            step=10.0,
+            format="%.2f"
+        )
+        if "debts" not in st.session_state:
+            st.session_state.debts = []
 
-            st.session_state.debts.append(debt)
+        if st.button("Add debt"):
+            if not debt_name:
+                st.warning("Enter a name for your debt category.")
+            elif debt_balance <= 0 or minimum_payment <= 0:
+                st.warning("Enter a balance and minimum payment greater than zero.")
+            else:
+                debt = {
+                    "name": debt_name,
+                    "balance": debt_balance,
+                    "apr": apr,
+                    "minimum_payment": minimum_payment,
+                    "paid_this_month": paid_this_month
+                }
 
-    if "editing_expense" not in st.session_state:
-        st.session_state.editing_expense = None
+                st.session_state.debts.append(debt)
 
-    if st.session_state.expenses:
-        st.write("Expenses added:")
+    with expense_list_column:
+        if "editing_expense" not in st.session_state:
+            st.session_state.editing_expense = None
 
-        for i, (expense_category, expense_amount) in enumerate(
-            st.session_state.expenses
-        ):
-            name_col, edit_col, delete_col = st.columns([4, 1, 1])
+        if st.session_state.expenses:
+            st.write("Expenses added:")
 
-            with name_col:
-                st.write(f"{expense_category}: ${expense_amount:,.2f}")
+            for i, (expense_category, expense_amount) in enumerate(
+                st.session_state.expenses
+            ):
+                name_col, edit_col, delete_col = st.columns([2, 2, 2])
 
-            with edit_col:
-                if st.button("Edit", key=f"edit_{i}"):
-                    st.session_state.editing_expense = i
+                with name_col:
+                    st.write(f"{expense_category}: ${expense_amount:,.2f}")
 
-            with delete_col:
-                if st.button("Delete", key=f"delete_{i}"):
-                    st.session_state.expenses.pop(i)
-                    st.session_state.editing_expense = None
-                    st.rerun()
+                with edit_col:
+                    if st.button("Edit", key=f"edit_{i}"):
+                        st.session_state.editing_expense = i
 
-        total = sum(amount for _, amount in st.session_state.expenses)
-        st.write(f"**Total expenses: ${total:,.2f}**")
+                with delete_col:
+                    if st.button("Delete", key=f"delete_{i}"):
+                        st.session_state.expenses.pop(i)
+                        st.session_state.editing_expense = None
+                        st.rerun()
 
-        if st.session_state.editing_expense is not None:
-            i = st.session_state.editing_expense
-            current_name, current_amount = st.session_state.expenses[i]
+            total = sum(amount for _, amount in st.session_state.expenses)
+            st.write(f"**Total expenses: ${total:,.2f}**")
 
-            st.write(f"Editing: {current_name}")
+            if st.session_state.editing_expense is not None:
+                i = st.session_state.editing_expense
+                current_name, current_amount = st.session_state.expenses[i]
 
-            with st.form("edit_expense"):
-                new_name = st.text_input("Expense name", value=current_name)
-                new_amount = st.number_input(
-                    "Expense amount",
-                    min_value=0.0,
-                    value=current_amount,
-                    step=10.0,
-                    format="%.2f"
-                )
-                save_change = st.form_submit_button("Save change")
+                st.write(f"Editing: {current_name}")
 
-            if save_change:
-                if not new_name.strip() or new_amount <= 0:
-                    st.warning("Enter a name and an amount greater than zero.")
-                else:
-                    st.session_state.expenses[i] = (new_name.strip(), new_amount)
-                    st.session_state.editing_expense = None
-                    st.rerun()
+                with st.form("edit_expense"):
+                    new_name = st.text_input("Expense name", value=current_name)
+                    new_amount = st.number_input(
+                        "Expense amount",
+                        min_value=0.0,
+                        value=current_amount,
+                        step=10.0,
+                        format="%.2f"
+                    )
+                    save_change = st.form_submit_button("Save change")
 
-    if "editing_debt" not in st.session_state:
-        st.session_state.editing_debt = None
+                if save_change:
+                    if not new_name.strip() or new_amount <= 0:
+                        st.warning("Enter a name and an amount greater than zero.")
+                    else:
+                        st.session_state.expenses[i] = (new_name.strip(), new_amount)
+                        st.session_state.editing_expense = None
+                        st.rerun()
+    
+    with debt_list_column:
+        if "editing_debt" not in st.session_state:
+            st.session_state.editing_debt = None
 
-    if st.session_state.debts:
-        st.write("Debts added:")
+        if st.session_state.debts:
+            st.write("Debts added:")
 
-        for i, debt in enumerate(st.session_state.debts):
-            name_col, edit_col, delete_col = st.columns([4, 1, 1])
-            with name_col:
-                st.write(
-                    f"{debt['name']}: ${debt['balance']:,.2f} balance, "
-                    f"${debt['paid_this_month']:,.2f} paid this month"
-                )
-
+            for i, debt in enumerate(st.session_state.debts):
                 estimate = calculate_payoff(debt)
 
                 if estimate["months"] is None:
-                    st.warning(
-                        "The minimum payment does not cover the estimated "
-                        "monthly interest, so a payoff date cannot be estimated."
-                    )
+                    payoff_time = "Not available"
+                    interest = "Not available"
                 else:
-                    st.write(
-                        f"Estimated payoff: {estimate['months']} months. "
-                        f"Estimated interest: ${estimate['total_interest']:,.2f}."
+                    payoff_time = f"{estimate['months']} months"
+                    interest = f"${estimate['total_interest']:,.2f}"
+
+                st.write(f"**{debt['name']}**")
+
+                st.table({
+                    "Detail": [
+                        "Balance",
+                        "Estimated payoff time",
+                        "Estimated interest",
+                        "Paid this month"
+                    ],
+                    "Amount": [
+                        f"${debt['balance']:,.2f}",
+                        payoff_time,
+                        interest,
+                        f"${debt['paid_this_month']:,.2f}"
+                    ]
+                })
+
+                edit_col, delete_col = st.columns(2)
+
+                with edit_col:
+                    if st.button("Edit", key=f"edit_debt_{i}"):
+                        st.session_state.editing_debt = i
+
+                with delete_col:
+                    if st.button("Delete", key=f"delete_debt_{i}"):
+                        st.session_state.debts.pop(i)
+                        st.session_state.editing_debt = None
+                        st.rerun()
+                        
+            st.caption(
+                "Estimates assume the minimum payment and APR stay the same, "
+                "with no new charges or fees."
+            )
+
+            if st.session_state.editing_debt is not None:
+                i = st.session_state.editing_debt
+                debt = st.session_state.debts[i]
+
+                st.write(f"Editing: {debt['name']}")
+
+                with st.form(key=f"edit_debt_form_{i}"):
+                    new_debt_name = st.text_input(
+                        "Debt name", value=debt["name"]
+                    )
+                    new_balance = st.number_input(
+                        "Remaining balance",
+                        min_value=0.0,
+                        value=debt["balance"],
+                        format="%.2f"
+                    )
+                    new_apr = st.number_input(
+                        "Annual interest rate (APR %)",
+                        min_value=0.0,
+                        value=debt["apr"],
+                        format="%.2f"
+                    )
+                    new_minimum = st.number_input(
+                        "Minimum monthly payment",
+                        min_value=0.0,
+                        value=debt["minimum_payment"],
+                        format="%.2f"
+                    )
+                    new_paid = st.number_input(
+                        "Amount paid this month",
+                        min_value=0.0,
+                        value=debt["paid_this_month"],
+                        format="%.2f"
                     )
 
-            with edit_col:
-                if st.button("Edit", key=f"edit_debt_{i}"):
-                    st.session_state.editing_debt = i
+                    save_debt_change = st.form_submit_button("Save debt change")
 
-            with delete_col:
-                if st.button("Delete", key=f"delete_debt_{i}"):
-                    st.session_state.debts.pop(i)
-                    st.session_state.editing_debt = None
-                    st.rerun()
-
-        st.caption(
-            "Estimates assume the minimum payment and APR stay the same, "
-            "with no new charges or fees."
-        )
-
-        if st.session_state.editing_debt is not None:
-            i = st.session_state.editing_debt
-            debt = st.session_state.debts[i]
-
-            st.write(f"Editing: {debt['name']}")
-
-            with st.form(key=f"edit_debt_form_{i}"):
-                new_debt_name = st.text_input(
-                    "Debt name", value=debt["name"]
-                )
-                new_balance = st.number_input(
-                    "Remaining balance",
-                    min_value=0.0,
-                    value=debt["balance"],
-                    format="%.2f"
-                )
-                new_apr = st.number_input(
-                    "Annual interest rate (APR %)",
-                    min_value=0.0,
-                    value=debt["apr"],
-                    format="%.2f"
-                )
-                new_minimum = st.number_input(
-                    "Minimum monthly payment",
-                    min_value=0.0,
-                    value=debt["minimum_payment"],
-                    format="%.2f"
-                )
-                new_paid = st.number_input(
-                    "Amount paid this month",
-                    min_value=0.0,
-                    value=debt["paid_this_month"],
-                    format="%.2f"
-                )
-
-                save_debt_change = st.form_submit_button("Save debt change")
-
-            if save_debt_change:
-                if not new_debt_name.strip() or new_balance <= 0 or new_minimum <= 0:
-                    st.warning(
-                        "Enter a name, a positive balance, "
-                        "and a positive minimum payment."
-                    )
-                else:
-                    st.session_state.debts[i] = {
-                        "name": new_debt_name.strip(),
-                        "balance": new_balance,
-                        "apr": new_apr,
-                        "minimum_payment": new_minimum,
-                        "paid_this_month": new_paid
-                    }
-                    st.session_state.editing_debt = None
-                    st.rerun()
+                if save_debt_change:
+                    if not new_debt_name.strip() or new_balance <= 0 or new_minimum <= 0:
+                        st.warning(
+                            "Enter a name, a positive balance, "
+                            "and a positive minimum payment."
+                        )
+                    else:
+                        st.session_state.debts[i] = {
+                            "name": new_debt_name.strip(),
+                            "balance": new_balance,
+                            "apr": new_apr,
+                            "minimum_payment": new_minimum,
+                            "paid_this_month": new_paid
+                        }
+                        st.session_state.editing_debt = None
+                        st.rerun()
 
 with summary_tab:    
     current_summary = calculate_budget(
