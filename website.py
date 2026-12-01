@@ -3,9 +3,22 @@ from datetime import datetime
 from app import calculate_budget, calculate_payoff, setup_database, save_budget
 import sqlite3
 from pathlib import Path
+import altair as alt
 
-st.title("Budget Tracker")
-st.write("Let's create your monthly budget.")
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 2rem;
+        }
+    </style>
+    <h1 style="text-align: center; font-family: Georgia, serif;
+               font-weight: 600; letter-spacing: 1px; margin-top: 0;">
+        Budget Tracker
+    </h1>
+    """,
+    unsafe_allow_html=True
+)
 create_tab, summary_tab, past_tab = st.tabs(
     ["Create budget", "Summary", "Past budgets"]
 )
@@ -31,12 +44,14 @@ with create_tab:
             index=5
         )
 
-    income = st.number_input(
-        "Enter your monthly income",
-        min_value=0.0,
-        step=100.0,
-        format="%.2f"
-    )
+    with st.container(border=True):
+        st.subheader("Monthly income")
+        income = st.number_input(
+            "Enter your monthly income",
+            min_value=0.0,
+            step=100.0,
+            format="%.2f"
+        )
 
     st.subheader("Expenses")
 
@@ -109,7 +124,7 @@ with create_tab:
 
     expense_entry_column, expense_list_column = st.columns(2)
 
-    with expense_entry_column:
+    with expense_entry_column.container(border=True):
         category = st.selectbox(
             "Expense category",
             [
@@ -155,7 +170,7 @@ with create_tab:
     debt_entry_column, debt_list_column = st.columns(2)
 
 
-    with debt_entry_column:
+    with debt_entry_column.container(border=True):
         debt_name = st.selectbox(
             "Debt category",
             [
@@ -218,66 +233,96 @@ with create_tab:
 
                 st.session_state.debts.append(debt)
 
-    with expense_list_column:
-        if "editing_expense" not in st.session_state:
-            st.session_state.editing_expense = None
+    with expense_list_column.container(border=True):
+        if "editing_expenses" not in st.session_state:
+            st.session_state.editing_expenses = False
+
+        st.write("**Expenses added**")
 
         if st.session_state.expenses:
-            st.write("Expenses added:")
+            expense_rows = [
+                {"Category": name, "Amount": float(amount)}
+                for name, amount in st.session_state.expenses
+            ]
 
-            for i, (expense_category, expense_amount) in enumerate(
-                st.session_state.expenses
-            ):
-                name_col, edit_col, delete_col = st.columns([2, 2, 2])
+            if not st.session_state.editing_expenses:
+                
+                st.table([
+                    {
+                        "Category": row["Category"],
+                        "Amount": f"${row['Amount']:,.2f}"
+                    }
+                    for row in expense_rows
+                ])
 
-                with name_col:
-                    st.write(f"{expense_category}: ${expense_amount:,.2f}")
+                total = sum(amount for _, amount in st.session_state.expenses)
+                st.write(f"**Total expenses: ${total:,.2f}**")
 
-                with edit_col:
-                    if st.button("Edit", key=f"edit_{i}"):
-                        st.session_state.editing_expense = i
+                if st.button("Edit expenses"):
+                    st.session_state.editing_expenses = True
+                    st.rerun()
 
-                with delete_col:
-                    if st.button("Delete", key=f"delete_{i}"):
-                        st.session_state.expenses.pop(i)
-                        st.session_state.editing_expense = None
-                        st.rerun()
+            else:
+                st.write(
+                    "Change a cell to edit it. Select a row and use "
+                    "the table's delete control to remove it."
+                )
 
-            total = sum(amount for _, amount in st.session_state.expenses)
-            st.write(f"**Total expenses: ${total:,.2f}**")
-
-            if st.session_state.editing_expense is not None:
-                i = st.session_state.editing_expense
-                current_name, current_amount = st.session_state.expenses[i]
-
-                st.write(f"Editing: {current_name}")
-
-                with st.form("edit_expense"):
-                    new_name = st.text_input("Expense name", value=current_name)
-                    new_amount = st.number_input(
-                        "Expense amount",
-                        min_value=0.0,
-                        value=current_amount,
-                        step=10.0,
-                        format="%.2f"
+                with st.form("edit_expenses_form"):
+                    edited_rows = st.data_editor(
+                        expense_rows,
+                        num_rows="dynamic",
+                        hide_index=True,
+                        column_config={
+                            "Amount": st.column_config.NumberColumn(
+                                "Amount",
+                                format="%.2f"
+                            )
+                        },
+                        key="expenses_editor"
                     )
-                    save_change = st.form_submit_button("Save change")
 
-                if save_change:
-                    if not new_name.strip() or new_amount <= 0:
-                        st.warning("Enter a name and an amount greater than zero.")
+                    save_edits = st.form_submit_button("Save changes")
+                    cancel_edits = st.form_submit_button("Cancel")
+
+                if cancel_edits:
+                    st.session_state.editing_expenses = False
+                    st.rerun()
+
+                if save_edits:
+                    valid = all(
+                        isinstance(row["Category"], str)
+                        and row["Category"].strip()
+                        and row["Amount"] is not None
+                        and row["Amount"] > 0
+                        for row in edited_rows
+                    )
+
+                    if not valid:
+                        st.warning(
+                            "Each expense needs a name and an amount "
+                            "greater than zero."
+                        )
                     else:
-                        st.session_state.expenses[i] = (new_name.strip(), new_amount)
-                        st.session_state.editing_expense = None
+                        st.session_state.expenses = [
+                            (row["Category"].strip(), float(row["Amount"]))
+                            for row in edited_rows
+                        ]
+                        st.session_state.editing_expenses = False
                         st.rerun()
+        else:
+            st.write("No expenses added yet.")
     
-    with debt_list_column:
+    with debt_list_column.container(border=True):
         if "editing_debt" not in st.session_state:
             st.session_state.editing_debt = None
 
-        if st.session_state.debts:
-            st.write("Debts added:")
+        st.write("**Debts added**")
 
+        if not st.session_state.debts:
+            st.write("No debts added yet.")
+
+        if st.session_state.debts:
             for i, debt in enumerate(st.session_state.debts):
                 estimate = calculate_payoff(debt)
 
@@ -293,12 +338,14 @@ with create_tab:
                 st.table({
                     "Detail": [
                         "Balance",
+                        "APR",
                         "Estimated payoff time",
                         "Estimated interest",
                         "Paid this month"
                     ],
                     "Amount": [
                         f"${debt['balance']:,.2f}",
+                        f"{debt['apr']:.2f}%",
                         payoff_time,
                         interest,
                         f"${debt['paid_this_month']:,.2f}"
@@ -316,7 +363,7 @@ with create_tab:
                         st.session_state.debts.pop(i)
                         st.session_state.editing_debt = None
                         st.rerun()
-                        
+                         
             st.caption(
                 "Estimates assume the minimum payment and APR stay the same, "
                 "with no new charges or fees."
@@ -385,6 +432,20 @@ with summary_tab:
 
     remaining = current_summary["remaining_balance"]
 
+    income_card, expense_card, debt_card, remaining_card = st.columns(4)
+
+    with income_card:
+        st.metric("Income", f"${income:,.2f}", border=True)
+
+    with expense_card:
+        st.metric("Expenses", f"${current_summary['expenses']:,.2f}", border=True)
+
+    with debt_card:
+        st.metric("Debt payments", f"${current_summary['debt_payments']:,.2f}", border=True)
+
+    with remaining_card:
+        st.metric("Remaining", f"${remaining:,.2f}", border=True)
+
     if True:
         st.subheader("Income remaining")
 
@@ -392,10 +453,12 @@ with summary_tab:
             bar_amount = max(0.0, min(remaining / income, 1.0))
             st.progress(bar_amount)
 
-            if remaining >= 0:
-                st.write(f"${remaining:,.2f} left out of ${income:,.2f}")
+            if remaining > 0:
+                st.write(f"You stayed within budget by ${remaining:,.2f}.")
+            elif remaining < 0:
+                st.write(f"You went over budget by ${abs(remaining):,.2f}.")
             else:
-                st.write(f"${abs(remaining):,.2f} over budget")
+                st.write("You are exactly on budget.")
         else:
             st.progress(0.0)
             st.write("Enter your income to see your remaining balance.")   
@@ -403,34 +466,67 @@ with summary_tab:
     st.subheader(f"Budget summary for {month_name} {year}")
     st.write(f"**Monthly income:** ${income:,.2f}")
 
-    st.write("**Expenses**")
-    if st.session_state.expenses:
-        for name, amount in st.session_state.expenses:
-            st.write(f"{name}: ${amount:,.2f}")
+    summary_rows = []
+
+    for name, amount in st.session_state.expenses:
+        summary_rows.append({
+            "Category": name,
+            "Type": "Expense",
+            "Amount": f"${amount:,.2f}"
+        })
+
+    for debt in st.session_state.debts:
+        summary_rows.append({
+            "Category": debt["name"],
+            "Type": "Debt payment",
+            "Amount": f"${debt['paid_this_month']:,.2f}"
+        })
+
+    if summary_rows:
+        st.table(summary_rows)
     else:
-        st.write("No expenses added.")
-
-    st.write(f"Total expenses: ${current_summary['expenses']:,.2f}")
-
-    st.write("**Debt payments this month**")
-    if st.session_state.debts:
-        for debt in st.session_state.debts:
-            st.write(f"{debt['name']}: ${debt['paid_this_month']:,.2f}")
-    else:
-        st.write("No debts added.")
-
-    st.write(
-        f"Total debt payments: "
-        f"${current_summary['debt_payments']:,.2f}"
-    )
+        st.write("No expenses or debt payments added yet.")
 
     st.write(
         f"**Total spending: ${current_summary['total_expenses']:,.2f}**"
     )
-    st.write(
-        f"**Remaining balance: "
-        f"${current_summary['remaining_balance']:,.2f}**"
-    )
+
+    st.subheader("Where your money goes")
+
+    chart_data = [
+        {
+            "Category": "Regular expenses",
+            "Amount": current_summary["expenses"]
+        },
+        {
+            "Category": "Debt payments",
+            "Amount": current_summary["debt_payments"]
+        },
+        {
+            "Category": "Remaining",
+            "Amount": max(remaining, 0.0)
+        }
+    ]
+
+    if sum(item["Amount"] for item in chart_data) > 0:
+        chart = (
+            alt.Chart(alt.Data(values=chart_data))
+            .mark_arc()
+            .encode(
+                theta=alt.Theta("Amount:Q"),
+                color=alt.Color("Category:N"),
+                tooltip=["Category:N", "Amount:Q"]
+            )
+        )
+
+        st.altair_chart(chart, use_container_width=True)
+
+        if remaining < 0:
+            st.caption(
+                "You are over budget, so the chart shows spending only."
+            )
+    else:
+        st.write("Enter income or spending to see your chart.")
 
     if st.button("Save budget"):
         month_number = datetime.strptime(month_name, "%B").month
@@ -502,18 +598,27 @@ with past_tab:
 
             st.write("**Expenses**")
             if saved_expenses:
-                for name, amount in saved_expenses:
-                    st.write(f"{name}: ${amount:,.2f}")
+                st.table([
+                    {
+                        "Category": name,
+                        "Amount": f"${amount:,.2f}"
+                    }
+                    for name, amount in saved_expenses
+                ])
             else:
                 st.write("No expenses saved.")
 
             st.write("**Debts**")
             if saved_debts:
-                for debt in saved_debts:
-                    st.write(
-                        f"{debt['name']}: ${debt['balance']:,.2f} balance, "
-                        f"${debt['paid_this_month']:,.2f} paid that month"
-                    )
+                st.table([
+                    {
+                        "Debt": debt["name"],
+                        "Balance": f"${debt['balance']:,.2f}",
+                        "APR": f"{debt['apr']:.2f}%",
+                        "Paid that month": f"${debt['paid_this_month']:,.2f}"
+                    }
+                    for debt in saved_debts
+                ])
             else:
                 st.write("No debts saved.")
 
@@ -562,17 +667,6 @@ with past_tab:
                     key="compare_first"
                 )
 
-                first_totals = get_budget_totals(first_budget)
-
-                st.write(f"Income: ${first_budget[2]:,.2f}")
-                st.write(f"Expenses: ${first_totals['expenses']:,.2f}")
-                st.write(
-                    f"Debt payments: ${first_totals['debt_payments']:,.2f}"
-                )
-                st.write(
-                    f"**Remaining: ${first_totals['remaining_balance']:,.2f}**"
-                )
-
             with second_column:
                 second_budget = st.selectbox(
                     "Second month",
@@ -582,16 +676,29 @@ with past_tab:
                     key="compare_second"
                 )
 
-                second_totals = get_budget_totals(second_budget)
+            first_totals = get_budget_totals(first_budget)
+            second_totals = get_budget_totals(second_budget)
 
-                st.write(f"Income: ${second_budget[2]:,.2f}")
-                st.write(f"Expenses: ${second_totals['expenses']:,.2f}")
-                st.write(
-                    f"Debt payments: ${second_totals['debt_payments']:,.2f}"
-                )
-                st.write(
-                    f"**Remaining: ${second_totals['remaining_balance']:,.2f}**"
-                )
+            st.table({
+                "Category": [
+                    "Income",
+                    "Expenses",
+                    "Debt payments",
+                    "Remaining balance"
+                ],
+                f"First: {budget_label(first_budget)}": [
+                    f"${first_budget[2]:,.2f}",
+                    f"${first_totals['expenses']:,.2f}",
+                    f"${first_totals['debt_payments']:,.2f}",
+                    f"${first_totals['remaining_balance']:,.2f}"
+                ],
+                f"Second: {budget_label(second_budget)}": [
+                    f"${second_budget[2]:,.2f}",
+                    f"${second_totals['expenses']:,.2f}",
+                    f"${second_totals['debt_payments']:,.2f}",
+                    f"${second_totals['remaining_balance']:,.2f}"
+                ]
+            })
                 
             confirm_delete = st.checkbox(
                 "I want to delete this saved budget",
