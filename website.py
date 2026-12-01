@@ -19,6 +19,7 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
 create_tab, summary_tab, past_tab = st.tabs(
     ["Create budget", "Summary", "Past budgets"]
 )
